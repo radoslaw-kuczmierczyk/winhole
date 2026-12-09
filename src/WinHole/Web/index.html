@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinHole</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1d2330; --muted:#6b7280; --line:#e5e7eb; --ok:#15803d; --bad:#b91c1c; --acc:#2563eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1a1f26; --fg:#e6e8eb; --muted:#9aa3ae; --line:#2a313a; --ok:#4ade80; --bad:#f87171; --acc:#60a5fa; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); background:var(--card); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 12px 0 0; }
+  .pill { padding:3px 10px; border-radius:999px; font-weight:600; font-size:12px; }
+  .on { background:color-mix(in srgb, var(--ok) 15%, transparent); color:var(--ok); }
+  .off { background:color-mix(in srgb, var(--bad) 15%, transparent); color:var(--bad); }
+  main { padding:18px 22px; display:grid; gap:16px; max-width:1300px; margin:auto; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:0; }
+  .tile .v { font-size:26px; font-weight:650; font-variant-numeric:tabular-nums; }
+  .tile .k { color:var(--muted); font-size:12px; }
+  .grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
+  h2 { font-size:14px; margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  td, th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  td.n { text-align:right; white-space:nowrap; }
+  button, input, select { font:inherit; padding:5px 10px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  button { cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .muted { color:var(--muted); }
+  .st-Blocked { color:var(--bad); font-weight:600; }
+  .st-AllowListed, .st-Local { color:var(--acc); }
+  .st-Failed { color:#d97706; }
+  .bars { display:flex; align-items:flex-end; gap:3px; height:90px; }
+  .bars div { flex:1; background:color-mix(in srgb, var(--acc) 35%, transparent); position:relative; border-radius:2px 2px 0 0; min-height:1px; }
+  .bars div span { position:absolute; bottom:0; left:0; right:0; background:var(--bad); border-radius:2px 2px 0 0; }
+  .lists ul { list-style:none; margin:6px 0 0; padding:0; max-height:220px; overflow:auto; }
+  .lists li { display:flex; justify-content:space-between; gap:6px; padding:2px 0; border-bottom:1px solid var(--line); }
+  .x { border:none; background:none; color:var(--bad); padding:0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🕳️ WinHole</h1>
+  <span id="state" class="pill">…</span>
+  <span id="until" class="muted"></span>
+  <span style="flex:1"></span>
+  <select id="dis"><option value="5">5 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="">bezterminowo</option></select>
+  <button id="toggle">Wyłącz blokowanie</button>
+  <button id="gravity">Aktualizuj listy</button>
+</header>
+<main>
+  <section class="tiles">
+    <div class="card tile"><div class="k">Zapytania</div><div class="v" id="t-total">–</div></div>
+    <div class="card tile"><div class="k">Zablokowane</div><div class="v" id="t-blocked">–</div></div>
+    <div class="card tile"><div class="k">% zablokowanych</div><div class="v" id="t-pct">–</div></div>
+    <div class="card tile"><div class="k">Domeny na listach</div><div class="v" id="t-gravity">–</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Ostatnie 24 h <span class="muted">(niebieskie: wszystkie, czerwone: zablokowane)</span></h2>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="grid3">
+    <div class="card"><h2>Najczęstsze domeny</h2><table id="top-d"></table></div>
+    <div class="card"><h2>Najczęściej blokowane</h2><table id="top-b"></table></div>
+    <div class="card"><h2>Klienci</h2><table id="top-c"></table></div>
+  </section>
+
+  <section class="grid3 lists">
+    <div class="card"><h2>Allowlist (zawsze przepuszczaj)</h2>
+      <div class="row"><input id="in-allow" placeholder="domena.pl"><button data-add="allow">Dodaj</button></div><ul id="l-allow"></ul></div>
+    <div class="card"><h2>Denylist (zawsze blokuj)</h2>
+      <div class="row"><input id="in-deny" placeholder="domena.pl"><button data-add="deny">Dodaj</button></div><ul id="l-deny"></ul></div>
+    <div class="card"><h2>Regex denylist</h2>
+      <div class="row"><input id="in-regex" placeholder="^ads?\d*\."><button data-add="regex">Dodaj</button></div><ul id="l-regex"></ul></div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2>Dziennik zapytań</h2>
+      <div class="row">
+        <input id="q-search" placeholder="szukaj domeny">
+        <select id="q-status"><option value="">wszystkie</option><option>Blocked</option><option>Forwarded</option><option>AllowListed</option><option>Local</option><option>Failed</option></select>
+        <label class="muted"><input type="checkbox" id="q-pause"> pauza</label>
+      </div>
+    </div>
+    <table><thead><tr><th>Czas</th><th>Klient</th><th>Typ</th><th>Domena</th><th>Status</th><th>Szczegóły</th><th class="n">ms</th><th></th></tr></thead><tbody id="log"></tbody></table>
+  </section>
+
+  <section class="card muted" id="meta"></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem('winhole-token') || '';
+async function api(path, method = 'GET', body) {
+  const headers = { 'X-WinHole': '1' };
+  if (token) headers['X-Api-Token'] = token;
+  if (body) headers['Content-Type'] = 'application/json';
+  const r = await fetch('/api' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) {
+    token = prompt('Token API (WinHole:ApiToken):') || '';
+    localStorage.setItem('winhole-token', token);
+    throw new Error('unauthorized');
+  }
+  if (!r.ok) throw new Error(await r.text());
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+const fmt = n => Number(n).toLocaleString('pl-PL');
+function fillTop(id, rows) {
+  const t = $(id); t.replaceChildren();
+  if (!rows.length) { t.append(el('tr')).append(el('td', 'brak danych', 'muted')); return; }
+  for (const r of rows) { const tr = el('tr'); tr.append(el('td', r.name), el('td', fmt(r.count), 'n')); t.append(tr); }
+}
+let lastSummary;
+async function refresh() {
+  const s = await api('/summary'); lastSummary = s;
+  const st = s.stats;
+  $('state').textContent = s.blockingEnabled ? 'Blokowanie włączone' : 'Blokowanie wyłączone';
+  $('state').className = 'pill ' + (s.blockingEnabled ? 'on' : 'off');
+  $('until').textContent = s.disabledUntil ? 'do ' + new Date(s.disabledUntil).toLocaleTimeString('pl-PL') : '';
+  $('toggle').textContent = s.blockingEnabled ? 'Wyłącz blokowanie' : 'Włącz blokowanie';
+  $('dis').style.display = s.blockingEnabled ? '' : 'none';
+  $('t-total').textContent = fmt(st.total);
+  $('t-blocked').textContent = fmt(st.blocked);
+  $('t-pct').textContent = st.percentBlocked + ' %';
+  $('t-gravity').textContent = fmt(s.gravity + s.denylist);
+  const max = Math.max(1, ...st.last24h.map(h => h.total));
+  $('bars').replaceChildren(...st.last24h.map(h => {
+    const d = el('div'); d.style.height = (100 * h.total / max) + '%';
+    d.title = new Date(h.hour).getHours() + ':00 — ' + h.total + ' / ' + h.blocked + ' zablok.';
+    const b = el('span'); b.style.height = (h.total ? 100 * h.blocked / h.total : 0) + '%'; d.append(b); return d;
+  }));
+  fillTop('top-d', st.topDomains); fillTop('top-b', st.topBlocked); fillTop('top-c', st.topClients);
+  const meta = $('meta'); meta.replaceChildren();
+  meta.append(el('div', `Wersja ${s.version} · upstream: ${s.upstreams.join(', ')} · dane: ${s.dataDirectory} · start: ${new Date(st.since).toLocaleString('pl-PL')}`));
+  for (const l of s.lists) meta.append(el('div', `Lista: ${l.source} — ${fmt(l.domains)} domen` + (l.updated ? `, pobrana ${new Date(l.updated).toLocaleString('pl-PL')}` : '') + (l.error ? ` — błąd: ${l.error}` : '')));
+}
+async function refreshLog() {
+  if ($('q-pause').checked) return;
+  const p = new URLSearchParams({ limit: 200 });
+  if ($('q-search').value) p.set('search', $('q-search').value);
+  if ($('q-status').value) p.set('status', $('q-status').value);
+  const rows = await api('/queries?' + p);
+  $('log').replaceChildren(...rows.map(q => {
+    const tr = el('tr');
+    const act = el('td');
+    const b = el('button', q.status === 'Blocked' ? 'Przepuść' : 'Blokuj');
+    b.onclick = () => edit(q.status === 'Blocked' ? 'allow' : 'deny', q.domain, true);
+    act.append(b);
+    tr.append(el('td', new Date(q.time).toLocaleTimeString('pl-PL')), el('td', q.client), el('td', q.type), el('td', q.domain),
+      el('td', q.status, 'st-' + q.status), el('td', q.detail || q.upstream || '', 'muted'), el('td', q.elapsedMs.toFixed(1), 'n'), act);
+    return tr;
+  }));
+}
+async function refreshLists() {
+  for (const kind of ['allow', 'deny', 'regex']) {
+    const items = await api('/lists/' + kind);
+    $('l-' + kind).replaceChildren(...items.map(i => {
+      const li = el('li'); li.append(el('span', i));
+      const x = el('button', '✕', 'x'); x.title = 'Usuń'; x.onclick = () => edit(kind, i, false);
+      li.append(x); return li;
+    }));
+  }
+}
+async function edit(kind, entry, add) {
+  try {
+    if (add) await api('/lists/' + kind, 'POST', { entry });
+    else await api('/lists/' + kind + '?entry=' + encodeURIComponent(entry), 'DELETE');
+    await refreshLists(); await refresh();
+  } catch (e) { alert('Nie udało się: ' + e.message); }
+}
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const input = $('in-' + b.dataset.add); if (input.value.trim()) edit(b.dataset.add, input.value.trim(), true).then(() => input.value = '');
+});
+$('toggle').onclick = async () => {
+  if (lastSummary?.blockingEnabled) { const m = $('dis').value; await api('/disable' + (m ? '?minutes=' + m : ''), 'POST'); }
+  else await api('/enable', 'POST');
+  refresh();
+};
+$('gravity').onclick = async () => {
+  const b = $('gravity'); b.disabled = true; b.textContent = 'Pobieranie…';
+  try { await api('/gravity/update', 'POST'); await refresh(); } finally { b.disabled = false; b.textContent = 'Aktualizuj listy'; }
+};
+$('q-search').oninput = refreshLog; $('q-status').onchange = refreshLog;
+const tick = () => Promise.all([refresh(), refreshLog()]).catch(e => console.warn(e));
+tick(); refreshLists().catch(() => {}); setInterval(tick, 5000);
+</script>
+</body>
+</html>

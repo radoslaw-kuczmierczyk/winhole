@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{9FAE3249-92D7-4A39-A57E-96582CAFBE1C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinHole", "src\WinHole\WinHole.csproj", "{B485970A-55E3-4133-975E-D21DD404E109}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{52CD51AA-9829-4D3C-8C42-F9FB13A1BEBE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinHole.Tests", "tests\WinHole.Tests\WinHole.Tests.csproj", "{4D5F30A2-1E0B-404C-9BAA-94D99272E7A2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B485970A-55E3-4133-975E-D21DD404E109}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B485970A-55E3-4133-975E-D21DD404E109}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B485970A-55E3-4133-975E-D21DD404E109}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B485970A-55E3-4133-975E-D21DD404E109}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4D5F30A2-1E0B-404C-9BAA-94D99272E7A2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4D5F30A2-1E0B-404C-9BAA-94D99272E7A2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4D5F30A2-1E0B-404C-9BAA-94D99272E7A2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4D5F30A2-1E0B-404C-9BAA-94D99272E7A2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B485970A-55E3-4133-975E-D21DD404E109} = {9FAE3249-92D7-4A39-A57E-96582CAFBE1C}
+		{4D5F30A2-1E0B-404C-9BAA-94D99272E7A2} = {52CD51AA-9829-4D3C-8C42-F9FB13A1BEBE}
+	EndGlobalSection
+EndGlobal
